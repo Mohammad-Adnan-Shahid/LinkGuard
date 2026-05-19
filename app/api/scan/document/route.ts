@@ -2,11 +2,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractUrls, analyzeLink } from "@/lib/analyzer";
 import { isRateLimited } from "@/lib/rate-limiter";
-import mammoth from "mammoth";
-
-// pdf-parse does not have a default export in ESM — use require
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse = require("pdf-parse") as (buf: Buffer) => Promise<{ text: string }>;
 
 const MAX_SIZE = (Number(process.env.MAX_FILE_SIZE_MB) || 10) * 1024 * 1024;
 
@@ -35,11 +30,15 @@ export async function POST(req: NextRequest) {
       file.name.endsWith(".docx") ||
       file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     ) {
+      const mammoth = await import("mammoth");
       const result = await mammoth.extractRawText({ buffer });
       text = result.value;
     } else if (file.name.endsWith(".pdf") || file.type === "application/pdf") {
-      const data = await pdfParse(buffer);
-      text = data.text;
+      const { PDFParse, VerbosityLevel } = await import("pdf-parse");
+      const parser = new PDFParse({ data: buffer, verbosity: VerbosityLevel.ERRORS });
+      await parser.load();
+      text = await parser.getText();
+      await parser.destroy();
     } else {
       return NextResponse.json({ error: "Unsupported file type. Use PDF or DOCX." }, { status: 400 });
     }
