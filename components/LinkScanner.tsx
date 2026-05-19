@@ -6,11 +6,11 @@ import Hero from "@/components/Hero";
 import ScannerPanel from "@/components/ScannerPanel";
 import ResultsList from "@/components/ResultsList";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { AnalysisResult } from "@/lib/analyzer";
+import { LinkResult } from "@/lib/types";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function LinkScanner() {
-  const [results, setResults] = useState<AnalysisResult[]>([]);
+  const [results, setResults] = useState<LinkResult[]>([]);
   const [hasScanned, setHasScanned] = useState(false);
 
   const handleScanStart = useCallback(() => {
@@ -18,7 +18,7 @@ export default function LinkScanner() {
     setHasScanned(false);
   }, []);
 
-  const handleScanComplete = useCallback((newResults: AnalysisResult[]) => {
+  const handleScanComplete = useCallback((newResults: LinkResult[]) => {
     setResults(newResults);
     setHasScanned(true);
     
