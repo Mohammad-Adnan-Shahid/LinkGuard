@@ -36,7 +36,6 @@ export async function POST(req: NextRequest) {
     } else if (file.name.endsWith(".pdf") || file.type === "application/pdf") {
       const { PDFParse, VerbosityLevel } = await import("pdf-parse");
       const parser = new PDFParse({ data: buffer, verbosity: VerbosityLevel.ERRORS });
-      await parser.load();
       text = await parser.getText();
       await parser.destroy();
     } else {
