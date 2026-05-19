@@ -36,7 +36,8 @@ export async function POST(req: NextRequest) {
     } else if (file.name.endsWith(".pdf") || file.type === "application/pdf") {
       const { PDFParse, VerbosityLevel } = await import("pdf-parse");
       const parser = new PDFParse({ data: buffer, verbosity: VerbosityLevel.ERRORS });
-      text = await parser.getText();
+      const pdfTextResult = await parser.getText();
+      text = pdfTextResult.text;
       await parser.destroy();
     } else {
       return NextResponse.json({ error: "Unsupported file type. Use PDF or DOCX." }, { status: 400 });
