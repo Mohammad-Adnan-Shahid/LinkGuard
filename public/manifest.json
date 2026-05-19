@@ -1,0 +1,16 @@
+{
+  "name": "LinkGuard - Suspicious Link Detector",
+  "short_name": "LinkGuard",
+  "description": "Scan and detect suspicious, phishing, and dangerous links in real-time.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f1e",
+  "theme_color": "#00ff88",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
