@@ -19,6 +19,8 @@ const SAFE_DOMAINS = [
   "vercel.com",
   "nextjs.org",
   "cloudflare.com",
+  "railway.app",
+  "localhost",
 ];
 
 const SUSPICIOUS_TLDS = [
@@ -151,7 +153,7 @@ export function extractUrls(text: string): string[] {
   const matches = text.match(urlRegex);
   if (!matches) return [];
   const normalized = matches.map((u) =>
-    u.startsWith("www.") ? `https://${u}` : u
+    u.toLowerCase().startsWith("www.") ? `https://${u}` : u
   );
   return Array.from(new Set(normalized));
 }

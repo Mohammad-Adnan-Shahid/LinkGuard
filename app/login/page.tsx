@@ -44,8 +44,7 @@ function LoginForm() {
       }
 
       await new Promise((r) => setTimeout(r, 300));
-      router.push("/");
-      router.refresh();
+      window.location.href = "/";
     } catch {
       setError("Network error. Please try again.");
     } finally {

@@ -138,7 +138,14 @@ export async function POST(req: NextRequest) {
       const html = response.data;
 
       if (!html || response.status >= 400) {
-        throw new Error(`Website returned status ${response.status}`);
+        const fallbackAnalysis = [analyzeLink(targetUrl)];
+        return NextResponse.json({
+          links: fallbackAnalysis,
+          pageTitle: "Could not fetch page",
+          totalFound: 1,
+          status: response.status,
+          usedVirusTotal: false,
+        });
       }
 
       const $ = cheerio.load(html);
@@ -165,11 +172,11 @@ export async function POST(req: NextRequest) {
       });
 
       const urlRegex =
-        /(?:https?:\/\/|www\.)[a-zA-Z0-9-._~:/?#[\]@!$&'()*+,;=%]+/g;
+        /(?:https?:\/\/|www\.)[a-zA-Z0-9-._~:/?#[\]@!$&'()*+,;=%]+/gi;
       const matches = html.match(urlRegex);
       if (matches) {
         matches.forEach((match: string) => {
-          const url = match.startsWith("www.") ? `https://${match}` : match;
+          const url = match.toLowerCase().startsWith("www.") ? `https://${match}` : match;
           if (
             !url.endsWith(".js") &&
             !url.endsWith(".css") &&
@@ -216,14 +223,15 @@ export async function POST(req: NextRequest) {
       });
     } catch (fetchError: any) {
       console.error("Fetch error for URL:", targetUrl, fetchError.message);
-      let errorMsg = fetchError.message;
-      if (fetchError.name === "AbortError")
-        errorMsg = "Request timed out (website is too slow).";
 
-      return NextResponse.json(
-        { error: `Could not reach the website: ${errorMsg}` },
-        { status: 500 }
-      );
+      const fallbackAnalysis = [analyzeLink(targetUrl)];
+      return NextResponse.json({
+        links: fallbackAnalysis,
+        pageTitle: "Could not fetch page",
+        totalFound: 1,
+        status: 0,
+        usedVirusTotal: false,
+      });
     }
   } catch (error: any) {
     console.error("Webpage scan logic error:", error);
