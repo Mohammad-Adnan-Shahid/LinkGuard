@@ -1,113 +1,255 @@
-
 import { LinkResult, RiskStatus } from "./types";
 
 const SAFE_DOMAINS = [
-  'google.com', 'github.com', 'microsoft.com', 'apple.com', 
-  'linkedin.com', 'twitter.com', 'facebook.com', 'amazon.com',
-  'netflix.com', 'wikipedia.org', 'youtube.com', 'instagram.com',
-  'stackoverflow.com', 'npm.js.com', 'vercel.com', 'nextjs.org'
+  "google.com",
+  "github.com",
+  "microsoft.com",
+  "apple.com",
+  "linkedin.com",
+  "twitter.com",
+  "x.com",
+  "facebook.com",
+  "instagram.com",
+  "amazon.com",
+  "netflix.com",
+  "wikipedia.org",
+  "youtube.com",
+  "stackoverflow.com",
+  "npmjs.com",
+  "vercel.com",
+  "nextjs.org",
+  "cloudflare.com",
 ];
 
-const SUSPICIOUS_TLDS = ['.xyz', '.tk', '.ml', '.ga', '.cf', '.gq', '.top', '.pw', '.bid', '.loan', '.monster'];
-const SHORTENERS = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'rebrand.ly', 'is.gd', 'buff.ly', 'ow.ly', 'bit.do'];
-const BRAND_KEYWORDS = [
-  'paypal', 'google', 'apple', 'amazon', 'bank', 'secure', 'login', 'verify', 'account', 'update',
-  'gift', 'win', 'prize', 'bonus', 'claim', 'urgent', 'action', 'suspended', 're-verify', 'wallet',
-  'crypto', 'binance', 'coinbase', 'metamask', 'netflix', 'microsoft', 'office365'
+const SUSPICIOUS_TLDS = [
+  ".xyz",
+  ".tk",
+  ".ml",
+  ".ga",
+  ".cf",
+  ".gq",
+  ".top",
+  ".pw",
+  ".bid",
+  ".loan",
+  ".monster",
+  ".work",
+  ".info",
+  ".club",
+  ".online",
+  ".site",
+  ".website",
+  ".biz",
+  ".space",
+  ".live",
+  ".life",
 ];
+
+const SHORTENERS = [
+  "bit.ly",
+  "tinyurl.com",
+  "t.co",
+  "goo.gl",
+  "rebrand.ly",
+  "is.gd",
+  "buff.ly",
+  "ow.ly",
+  "bit.do",
+  "cutt.ly",
+  "rb.gy",
+  "amzn.to",
+  "ebay.to",
+  "wp.me",
+  "dlvr.it",
+  "ift.tt",
+  "goo.su",
+  "clck.ru",
+  "tiny.cc",
+  "lnkd.in",
+  "fb.watch",
+  "youtu.be",
+  "j.mp",
+  "mcaf.ee",
+  "ow.ly",
+  "po.st",
+  "q.gs",
+  "s.co",
+  "t.co",
+];
+
+const BRAND_KEYWORDS = [
+  "paypal",
+  "google",
+  "apple",
+  "amazon",
+  "bank",
+  "secure",
+  "login",
+  "verify",
+  "account",
+  "update",
+  "gift",
+  "win",
+  "prize",
+  "bonus",
+  "claim",
+  "urgent",
+  "action",
+  "suspended",
+  "re-verify",
+  "wallet",
+  "crypto",
+  "binance",
+  "coinbase",
+  "metamask",
+  "netflix",
+  "microsoft",
+  "office365",
+  "icloud",
+  "itunes",
+  "outlook",
+  "hotmail",
+  "yahoo",
+  "chase",
+  "wellsfargo",
+  "citibank",
+  "hsbc",
+  "americanexpress",
+  "visa",
+  "mastercard",
+];
+
+const IP_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+
+const PUNYCODE_PREFIX = "xn--";
+
+function getDomainParts(hostname: string): string[] {
+  return hostname.toLowerCase().split(".");
+}
+
+function isWhitelistedDomain(hostname: string): boolean {
+  const parts = getDomainParts(hostname);
+
+  for (const safeDomain of SAFE_DOMAINS) {
+    const safeParts = safeDomain.split(".");
+
+    if (parts.length < safeParts.length) continue;
+
+    const match = safeParts.every((part, i) => parts[parts.length - safeParts.length + i] === part);
+
+    if (match) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export function extractUrls(text: string): string[] {
-  const urlRegex = /(?:https?:\/\/|www\.)[a-zA-Z0-9-._~:/?#[\]@!$&'()*+,;=%]+/g;
+  const urlRegex =
+    /(?:https?:\/\/|www\.)[a-zA-Z0-9-._~:/?#[\]@!$&'()*+,;=%]+/gi;
   const matches = text.match(urlRegex);
   if (!matches) return [];
-  const normalized = matches.map(u => u.startsWith('www.') ? `https://${u}` : u);
+  const normalized = matches.map((u) =>
+    u.startsWith("www.") ? `https://${u}` : u
+  );
   return Array.from(new Set(normalized));
 }
 
 export function analyzeLink(url: string): LinkResult {
   let riskScore = 0;
-  let reasons: string[] = [];
-  let status: RiskStatus = 'safe';
+  const reasons: string[] = [];
   const scannedAt = new Date().toISOString();
 
   try {
     const urlObj = new URL(url);
     const hostname = urlObj.hostname.toLowerCase();
-    const domainParts = hostname.split('.');
-    
-    // Whitelist check
-    const isWhitelisted = SAFE_DOMAINS.some(d => hostname === d || hostname.endsWith('.' + d));
-    
-    if (isWhitelisted) {
+
+    if (isWhitelistedDomain(hostname)) {
       return {
         url,
-        status: 'safe',
+        status: "safe",
         riskScore: 0,
         reasons: ["Verified legitimate domain."],
         domain: hostname,
-        scannedAt
+        scannedAt,
       };
     }
 
-    // Rule: IP address instead of domain
-    const ipRegex = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
-    if (ipRegex.test(hostname)) {
+    if (IP_REGEX.test(hostname)) {
       riskScore += 40;
       reasons.push("Uses an IP address instead of a domain name.");
     }
 
-    // Rule: URL Shorteners
-    if (SHORTENERS.some(s => hostname === s || hostname.endsWith('.' + s))) {
-      riskScore += 30;
-      reasons.push("Uses a known URL shortener service.");
+    for (const shortener of SHORTENERS) {
+      if (hostname === shortener || hostname.endsWith("." + shortener)) {
+        riskScore += 30;
+        reasons.push(`Uses a known URL shortener service (${shortener}).`);
+        break;
+      }
     }
 
-    // Rule: Homograph / Punycode
-    if (hostname.startsWith('xn--')) {
+    if (hostname.startsWith(PUNYCODE_PREFIX) || hostname.includes("." + PUNYCODE_PREFIX)) {
       riskScore += 50;
       reasons.push("Punycode/Homograph attack pattern detected.");
     }
 
-    // Rule: Excessive subdomains
-    if (domainParts.length > 3) {
+    const domainParts = getDomainParts(hostname);
+    if (domainParts.length > 4) {
       riskScore += 20;
-      reasons.push("Deeply nested subdomains (more than 3 levels).");
+      reasons.push(
+        `Deeply nested subdomains (${domainParts.length} levels).`
+      );
     }
 
-    // Rule: Suspicious TLDs
-    if (SUSPICIOUS_TLDS.some(tld => hostname.endsWith(tld))) {
-      riskScore += 25;
-      reasons.push(`Uses a suspicious or high-risk TLD (.${hostname.split('.').pop()}).`);
+    for (const tld of SUSPICIOUS_TLDS) {
+      if (hostname.endsWith(tld)) {
+        riskScore += 25;
+        reasons.push(`Uses a high-risk TLD (${tld}).`);
+        break;
+      }
     }
 
-    // Rule: Misleading brand keywords
-    if (BRAND_KEYWORDS.some(word => hostname.includes(word))) {
-      riskScore += 45;
-      reasons.push("Contains high-risk brand keywords in the hostname.");
+    for (const keyword of BRAND_KEYWORDS) {
+      if (hostname.includes(keyword)) {
+        riskScore += 45;
+        reasons.push(`Contains brand keyword "${keyword}" in hostname.`);
+        break;
+      }
     }
 
-    // Rule: Long URL
     if (url.length > 200) {
       riskScore += 15;
-      reasons.push("Exceptionally long URL (over 200 characters).");
+      reasons.push(`Long URL (${url.length} characters).`);
     }
 
-    // Rule: Multiple redirects encoded
-    if ((url.match(/https?%3A%2F%2F/gi) || []).length > 0) {
-      riskScore += 20;
-      reasons.push("Contains multiple encoded redirects.");
+    const encodedRedirects = (url.match(/https?%3A%2F%2F/gi) || []).length;
+    if (encodedRedirects > 0) {
+      riskScore += 20 * encodedRedirects;
+      reasons.push(`Contains ${encodedRedirects} encoded redirect(s).`);
     }
 
-    // Rule: HTTP (not HTTPS)
-    if (urlObj.protocol === 'http:') {
-      riskScore += 20;
-      reasons.push("Unsecured protocol (HTTP).");
+    if (urlObj.protocol === "http:") {
+      riskScore += 30;
+      reasons.push("Unsecured protocol (HTTP without SSL/TLS).");
     }
 
-    // Final Status Determination
-    if (riskScore >= 60) status = 'dangerous';
-    else if (riskScore >= 26) status = 'suspicious';
-    else status = 'safe';
+    const queryParams = urlObj.searchParams;
+    const suspiciousQueryNames = ["url", "redirect", "goto", "link", "next", "r", "u", "return"];
+    for (const [key, value] of queryParams.entries()) {
+      if (suspiciousQueryNames.includes(key.toLowerCase())) {
+        if (value && (value.startsWith("http") || value.includes("://"))) {
+          riskScore += 25;
+          reasons.push(`Suspicious redirect parameter: ?${key}=...`);
+          break;
+        }
+      }
+    }
+
+    let status: RiskStatus;
+    if (riskScore >= 60) status = "dangerous";
+    else if (riskScore >= 26) status = "suspicious";
+    else status = "safe";
 
     if (reasons.length === 0) {
       reasons.push("No significant threats detected.");
@@ -119,17 +261,66 @@ export function analyzeLink(url: string): LinkResult {
       riskScore: Math.min(riskScore, 100),
       reasons,
       domain: hostname,
-      scannedAt
+      scannedAt,
     };
-
   } catch (e) {
     return {
       url,
-      status: 'dangerous',
+      status: "dangerous",
       riskScore: 100,
       reasons: ["Malformed URL or invalid structure."],
       domain: "unknown",
-      scannedAt
+      scannedAt,
     };
   }
+}
+
+export function mergeWithVirusTotalResult(
+  heuristicResult: LinkResult,
+  vtResult: VirusTotalAnalysis | null
+): LinkResult {
+  if (!vtResult) return heuristicResult;
+
+  let { riskScore, reasons, status } = heuristicResult;
+
+  if (vtResult.malicious > 0) {
+    riskScore = Math.max(riskScore, 95);
+    reasons = [
+      `VirusTotal: ${vtResult.malicious} security vendors flagged this as malicious.`,
+      ...reasons.filter((r) => !r.startsWith("VirusTotal:")),
+    ];
+    status = "dangerous";
+  } else if (vtResult.suspicious > 0) {
+    riskScore = Math.max(riskScore, 50);
+    reasons = [
+      `VirusTotal: ${vtResult.suspicious} vendor(s) flagged this as suspicious.`,
+      ...reasons.filter((r) => !r.startsWith("VirusTotal:")),
+    ];
+    if (riskScore >= 60) status = "dangerous";
+    else if (riskScore >= 26) status = "suspicious";
+  } else if (vtResult.harmless > 5) {
+    if (riskScore < 30) {
+      reasons = [
+        `VirusTotal: ${vtResult.harmless} vendors confirmed safe.`,
+        ...reasons.filter((r) => r !== "No significant threats detected."),
+      ];
+    }
+  }
+
+  return {
+    ...heuristicResult,
+    riskScore: Math.min(riskScore, 100),
+    reasons,
+    status,
+  };
+}
+
+export interface VirusTotalAnalysis {
+  malicious: number;
+  suspicious: number;
+  harmless: number;
+  undetected: number;
+  timeout: number;
+  urlId?: string;
+  lastAnalysisDate?: string;
 }

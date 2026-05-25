@@ -1,40 +1,38 @@
+import { LRUCache } from "lru-cache";
 
 interface RateLimitEntry {
   count: number;
-  startTime: number;
+  windowStart: number;
 }
 
-const store = new Map<string, RateLimitEntry>();
-const WINDOW_MS = 60 * 1000; // 1 minute
+const WINDOW_MS = 60 * 1000;
 
-/**
- * Check if a key (ip or ip:route) is rate-limited.
- * @param key       Unique key (e.g. IP address, or "login:1.2.3.4")
- * @param maxPerMin Optional override for max requests per minute (defaults to env var)
- */
-export function isRateLimited(
-  key: string,
-  maxPerMin?: number
-): boolean {
+const cache = new LRUCache<string, RateLimitEntry>({
+  max: 10000,
+  ttl: WINDOW_MS * 2,
+});
+
+export function isRateLimited(key: string, maxPerMin?: number): boolean {
   const limit = maxPerMin ?? (Number(process.env.RATE_LIMIT_PER_MINUTE) || 10);
   const now = Date.now();
 
-  const entry = store.get(key);
+  const existing = cache.get(key);
 
-  if (!entry) {
-    store.set(key, { count: 1, startTime: now });
+  if (!existing) {
+    cache.set(key, { count: 1, windowStart: now });
     return false;
   }
 
-  if (now - entry.startTime > WINDOW_MS) {
-    store.set(key, { count: 1, startTime: now });
+  if (now - existing.windowStart > WINDOW_MS) {
+    cache.set(key, { count: 1, windowStart: now });
     return false;
   }
 
-  if (entry.count >= limit) {
+  if (existing.count >= limit) {
     return true;
   }
 
-  entry.count += 1;
+  existing.count += 1;
+  cache.set(key, existing);
   return false;
 }

@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import LinkScanner from "@/components/LinkScanner";
@@ -22,16 +21,14 @@ export default function Home() {
         <LinkScanner />
       </div>
 
-      <footer className="border-t border-border bg-foreground/[0.01] py-12 mt-auto transition-colors">
+      <footer className="border-t border-border py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-4 text-center">
-          <p className="text-foreground/20 text-[10px] font-mono uppercase tracking-[0.3em]">
-            © 2026 LINKGUARD SECURITY PROTOCOL // TERMINAL v1.0.4
+          <p className="text-xs text-foreground/30">
+            &copy; 2026 LinkGuard. All rights reserved.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-x-8 gap-y-4">
-            <a href="#" className="text-foreground/20 hover:text-neon-green text-[9px] uppercase tracking-widest transition-colors font-bold">Privacy Policy</a>
-            <a href="#" className="text-foreground/20 hover:text-neon-green text-[9px] uppercase tracking-widest transition-colors font-bold">Security Standards</a>
-            <a href="#" className="text-foreground/20 hover:text-neon-green text-[9px] uppercase tracking-widest transition-colors font-bold">Contact Node</a>
-          </div>
+          <p className="text-xs text-foreground/20 mt-1">
+            Design by Naila, Arooj &amp; Adnan
+          </p>
         </div>
       </footer>
     </main>

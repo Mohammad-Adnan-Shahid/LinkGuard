@@ -8,10 +8,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
 
-  const session = decodeSession(token);
+  const session = await decodeSession(token);
 
   if (!session) {
-    return NextResponse.json({ error: "Session expired or invalid." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Session expired or invalid." },
+      { status: 401 }
+    );
   }
 
   return NextResponse.json({

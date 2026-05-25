@@ -3,38 +3,36 @@
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-neon-green: var(--neon-green);
-  --color-electric-blue: var(--electric-blue);
+  --color-primary: var(--primary);
+  --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
   --color-card-bg: var(--card-bg);
   --color-border: var(--border-color);
   
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", monospace;
 }
 
 :root {
-  --background: #f8fafc;
+  --background: #ffffff;
   --foreground: #0f172a;
-  --neon-green: #10b981;
-  --electric-blue: #0ea5e9;
-  --danger: #ef4444;
-  --warning: #f59e0b;
+  --primary: #2563eb;
+  --success: #059669;
+  --danger: #dc2626;
+  --warning: #d97706;
   --card-bg: #ffffff;
-  --border-color: rgba(0, 0, 0, 0.08);
-  --grid-color: rgba(15, 23, 42, 0.03);
+  --border-color: #e2e8f0;
 }
 
 .dark {
-  --background: #0a0f1e;
-  --foreground: #f1f5f9;
-  --neon-green: #00ff88;
-  --electric-blue: #38bdf8;
-  --danger: #ff4d4d;
-  --warning: #fbbf24;
-  --card-bg: rgba(16, 24, 48, 0.7);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --grid-color: rgba(0, 255, 136, 0.03);
+  --background: #0f172a;
+  --foreground: #e2e8f0;
+  --primary: #3b82f6;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --card-bg: #1e293b;
+  --border-color: #334155;
 }
 
 @layer base {
@@ -58,118 +56,23 @@
 
 @layer utilities {
   .focus-ring {
-    @apply focus-visible:ring-2 focus-visible:ring-neon-green/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background outline-none transition-all;
-  }
-  
-  .glow-text-green {
-    text-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
-  }
-  
-  .dark .glow-text-green {
-    text-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+    @apply focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background outline-none transition-all;
   }
 }
 
-/* Cyber Grid Background */
-.cyber-grid {
-  background-image: 
-    linear-gradient(var(--grid-color) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-/* Scanline Effect */
-.scanlines {
-  position: relative;
-}
-
-.scanlines::after {
-  content: " ";
-  display: block;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  right: 0;
-  background: linear-gradient(
-    rgba(18, 16, 16, 0) 50%, 
-    rgba(0, 0, 0, 0.02) 50%
-  ), linear-gradient(
-    90deg, 
-    rgba(255, 0, 0, 0.01), 
-    rgba(0, 255, 0, 0.01), 
-    rgba(0, 0, 255, 0.01)
-  );
-  z-index: 1;
-  background-size: 100% 3px, 2px 100%;
-  pointer-events: none;
-  opacity: 0.3;
-}
-
-.dark .scanlines::after {
-  background: linear-gradient(
-    rgba(18, 16, 16, 0) 50%, 
-    rgba(0, 0, 0, 0.15) 50%
-  ), linear-gradient(
-    90deg, 
-    rgba(255, 0, 0, 0.03), 
-    rgba(0, 255, 0, 0.01), 
-    rgba(0, 0, 255, 0.03)
-  );
-  opacity: 1;
-}
-
-/* Pulsing Scan Animation */
-@keyframes scan-pulse {
-  0% { transform: translateY(-100%); opacity: 0; }
-  10% { opacity: 1; }
-  90% { opacity: 1; }
-  100% { transform: translateY(100vh); opacity: 0; }
-}
-
-.scan-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(to right, transparent, var(--neon-green), transparent);
-  box-shadow: 0 0 20px var(--neon-green);
-  animation: scan-pulse 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  z-index: 10;
-  pointer-events: none;
-}
-
-/* Glowing Border */
 .glow-border {
   border: 1px solid var(--border-color);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease;
 }
 
-.dark .glow-border {
-  box-shadow: 0 0 20px rgba(0, 255, 136, 0.05);
-}
-
-.dark .glow-border:hover {
-  border-color: rgba(0, 255, 136, 0.4);
-  box-shadow: 0 0 30px rgba(0, 255, 136, 0.15);
-}
-
-/* Tab Active Styles */
 .tab-active {
-  background: rgba(16, 185, 129, 0.05);
-  color: var(--neon-green);
-  border-bottom: 2px solid var(--neon-green);
+  color: var(--primary);
+  border-bottom: 2px solid var(--primary);
+  background: transparent;
 }
 
-.dark .tab-active {
-  background: rgba(0, 255, 136, 0.08);
-}
-
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -179,8 +82,4 @@
 ::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 255, 136, 0.3);
 }

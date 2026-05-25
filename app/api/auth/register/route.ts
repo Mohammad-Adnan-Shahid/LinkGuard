@@ -3,19 +3,30 @@ import { promises as fs } from "fs";
 import path from "path";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
-import { caesarEncrypt, caesarDecrypt, SHIFT_KEY } from "@/lib/caesar";
+import { hashPassword } from "@/lib/auth";
 
-const USERS_PATH = path.join(process.cwd(), "data", "users.json");
+const DATA_DIR = path.join(process.cwd(), process.env.DATA_DIR || "data");
+const USERS_PATH = path.join(DATA_DIR, "users.json");
 
 interface StoredUser {
   id: string;
-  username: string; // caesar-encrypted
-  password: string; // caesar-encrypted
+  username: string;
+  password: string;
   createdAt: string;
   lastLogin: string;
+  isLegacy?: boolean;
+}
+
+async function ensureDataDir(): Promise<void> {
+  try {
+    await fs.access(DATA_DIR);
+  } catch {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+  }
 }
 
 async function readUsers(): Promise<StoredUser[]> {
+  await ensureDataDir();
   try {
     const raw = await fs.readFile(USERS_PATH, "utf-8");
     return JSON.parse(raw) as StoredUser[];
@@ -25,6 +36,7 @@ async function readUsers(): Promise<StoredUser[]> {
 }
 
 async function writeUsers(users: StoredUser[]): Promise<void> {
+  await ensureDataDir();
   await fs.writeFile(USERS_PATH, JSON.stringify(users, null, 2), "utf-8");
 }
 
@@ -46,23 +58,22 @@ export async function POST(req: NextRequest) {
     const { password } = parsed.data;
     const username = parsed.data.username.trim();
 
-    // Read existing users
     const users = await readUsers();
 
-    // Check for duplicate username (decrypt each to compare)
     const duplicate = users.some(
-      (u) => caesarDecrypt(u.username, SHIFT_KEY).toLowerCase() === username.toLowerCase()
+      (u) => u.username.toLowerCase() === username.toLowerCase()
     );
 
     if (duplicate) {
       return NextResponse.json({ error: "Username already taken." }, { status: 409 });
     }
 
+    const hashedPassword = await hashPassword(password);
     const now = new Date().toISOString();
     const newUser: StoredUser = {
       id: uuidv4(),
-      username: caesarEncrypt(username, SHIFT_KEY),
-      password: caesarEncrypt(password, SHIFT_KEY),
+      username,
+      password: hashedPassword,
       createdAt: now,
       lastLogin: now,
     };
@@ -70,9 +81,15 @@ export async function POST(req: NextRequest) {
     users.push(newUser);
     await writeUsers(users);
 
-    return NextResponse.json({ success: true, message: "Account created successfully." }, { status: 201 });
+    return NextResponse.json(
+      { success: true, message: "Account created successfully." },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("[register]", err);
-    return NextResponse.json({ error: "An unexpected error occurred." }, { status: 500 });
+    return NextResponse.json(
+      { error: "An unexpected error occurred." },
+      { status: 500 }
+    );
   }
 }

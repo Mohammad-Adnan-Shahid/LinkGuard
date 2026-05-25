@@ -1,20 +1,21 @@
-
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useDropzone } from "react-dropzone";
-import { FileText, Link as LinkIcon, Globe, Upload, Search, Loader2, AlertTriangle, ShieldCheck, ShieldAlert } from "lucide-react";
+import { FileText, Link as LinkIcon, Globe, Upload, Search, Loader2, AlertTriangle, LogIn } from "lucide-react";
 import { LinkResult } from "@/lib/types";
+import { useAuth } from "./AuthProvider";
 
 interface ScannerPanelProps {
-  onScanComplete: (results: LinkResult[]) => void;
+  onScanComplete: (results: LinkResult[], totalFound?: number) => void;
   onScanStart: () => void;
 }
 
 type TabType = "text" | "doc" | "web";
 
 export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPanelProps) {
+  const { user, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>("text");
   const [inputText, setInputText] = useState("");
   const [webUrl, setWebUrl] = useState("");
@@ -24,7 +25,7 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
 
   const scanWithTimeout = async (url: string, options: RequestInit) => {
     const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), 15000); // 15s timeout
+    const id = setTimeout(() => controller.abort(), 35000);
     
     try {
       const response = await fetch(url, {
@@ -40,7 +41,17 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
     }
   };
 
+  const processResponse = async (response: Response): Promise<{ links: LinkResult[]; totalFound: number }> => {
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Failed to complete scan.");
+    if (!data || !Array.isArray(data.links)) {
+      throw new Error("Invalid response from server.");
+    }
+    return { links: data.links, totalFound: data.totalFound ?? data.links.length };
+  };
+
   const handleScan = useCallback(async () => {
+    if (!user) return;
     setError(null);
     onScanStart();
     setIsScanning(true);
@@ -63,20 +74,19 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
         });
       }
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to complete scan.");
-
+      const { links, totalFound } = await processResponse(response);
       setProgress(100);
-      onScanComplete(data.links);
+      onScanComplete(links, totalFound);
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred.");
+      onScanComplete([], 0);
     } finally {
       setIsScanning(false);
     }
-  }, [activeTab, inputText, webUrl, onScanStart, onScanComplete]);
+  }, [activeTab, inputText, webUrl, onScanStart, onScanComplete, user]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
+    if (acceptedFiles.length === 0 || !user) return;
     
     setError(null);
     onScanStart();
@@ -92,17 +102,16 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
         body: formData,
       });
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to process document.");
-
+      const { links, totalFound } = await processResponse(response);
       setProgress(100);
-      onScanComplete(data.links);
+      onScanComplete(links, totalFound);
     } catch (err: any) {
       setError(err.message || "Failed to process document.");
+      onScanComplete([], 0);
     } finally {
       setIsScanning(false);
     }
-  }, [onScanStart, onScanComplete]);
+  }, [onScanStart, onScanComplete, user]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ 
     onDrop,
@@ -119,48 +128,64 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
     setError(null);
   };
 
+  const isLoggedIn = !isLoading && user;
+
   return (
     <div className="max-w-4xl mx-auto mb-8 px-4 sm:px-0">
-      <div className="bg-card-bg backdrop-blur-xl rounded-2xl glow-border overflow-hidden relative transition-colors shadow-2xl">
-        {isScanning && <div className="scan-bar" />}
+      <div className="bg-card-bg rounded-2xl border border-border overflow-hidden relative transition-colors shadow-sm">
+        {isScanning && <div className="absolute top-0 left-0 w-full h-0.5 bg-primary animate-pulse z-10" />}
         
-        <div className="flex flex-wrap border-b border-border" role="tablist">
+        <div className="flex border-b border-border" role="tablist">
           <button
             role="tab"
             aria-selected={activeTab === "text"}
             onClick={() => handleTabChange("text")}
-            className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-4 px-4 text-xs sm:text-sm font-medium transition-all focus-ring ${
-              activeTab === "text" ? "tab-active" : "text-foreground/40 hover:text-foreground/70"
+            className={`flex-1 flex items-center justify-center gap-2 py-3.5 px-4 text-sm transition-colors focus-ring ${
+              activeTab === "text" ? "tab-active font-medium" : "text-foreground/50 hover:text-foreground/80"
             }`}
           >
             <LinkIcon className="w-4 h-4" />
-            TEXT / URL
+            Text / URL
           </button>
           <button
             role="tab"
             aria-selected={activeTab === "doc"}
             onClick={() => handleTabChange("doc")}
-            className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-4 px-4 text-xs sm:text-sm font-medium transition-all focus-ring ${
-              activeTab === "doc" ? "tab-active" : "text-foreground/40 hover:text-foreground/70"
+            className={`flex-1 flex items-center justify-center gap-2 py-3.5 px-4 text-sm transition-colors focus-ring ${
+              activeTab === "doc" ? "tab-active font-medium" : "text-foreground/50 hover:text-foreground/80"
             }`}
           >
             <FileText className="w-4 h-4" />
-            DOCUMENT
+            Document
           </button>
           <button
             role="tab"
             aria-selected={activeTab === "web"}
             onClick={() => handleTabChange("web")}
-            className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-4 px-4 text-xs sm:text-sm font-medium transition-all focus-ring ${
-              activeTab === "web" ? "tab-active" : "text-foreground/40 hover:text-foreground/70"
+            className={`flex-1 flex items-center justify-center gap-2 py-3.5 px-4 text-sm transition-colors focus-ring ${
+              activeTab === "web" ? "tab-active font-medium" : "text-foreground/50 hover:text-foreground/80"
             }`}
           >
             <Globe className="w-4 h-4" />
-            WEBPAGE
+            Webpage
           </button>
         </div>
 
-        <div className="p-4 sm:p-8">
+        <div className="p-6 sm:p-8">
+          {!isLoading && !user && (
+            <div className="mb-6 p-4 bg-warning/10 border border-warning/20 rounded-lg">
+              <div className="flex items-start gap-3">
+                <LogIn className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+                <div className="text-sm text-warning/90">
+                  <p className="font-medium">Please login to scan links</p>
+                  <p className="text-warning/70 mt-1 text-xs">
+                    You need to be logged in to use the scanner.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <AnimatePresence mode="wait">
             {activeTab === "text" && (
               <motion.div key="text" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
@@ -169,19 +194,19 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder="Paste raw text or multiple URLs here..."
-                  className="w-full h-40 bg-foreground/[0.03] border border-border rounded-xl p-4 text-foreground font-mono text-sm focus:outline-none focus:border-neon-green/50 transition-all resize-none"
+                  className="w-full h-40 bg-foreground/[0.03] border border-border rounded-lg p-4 text-foreground text-sm focus:outline-none focus:border-primary/50 transition-all resize-none"
                 />
               </motion.div>
             )}
 
             {activeTab === "doc" && (
               <motion.div key="doc" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                <div {...getRootProps()} className={`border-2 border-dashed rounded-xl p-8 sm:p-12 text-center transition-all cursor-pointer focus-ring outline-none ${
-                    isDragActive ? "border-neon-green bg-neon-green/5" : "border-white/10 hover:border-white/20 bg-foreground/[0.02]"
+                <div {...getRootProps()} className={`border-2 border-dashed rounded-lg p-8 sm:p-12 text-center transition-all cursor-pointer focus-ring outline-none ${
+                    isDragActive ? "border-primary bg-primary/5" : "border-foreground/10 hover:border-foreground/20 bg-foreground/[0.02]"
                   }`}>
                   <input {...getInputProps()} />
-                  <Upload className="w-12 h-12 text-foreground/20 mx-auto mb-4" />
-                  <p className="text-foreground/60 mb-2 font-medium">Click or drag PDF/DOCX to scan</p>
+                  <Upload className="w-10 h-10 text-foreground/20 mx-auto mb-3" />
+                  <p className="text-foreground/60 mb-2">Click or drag PDF/DOCX to scan</p>
                 </div>
               </motion.div>
             )}
@@ -193,44 +218,32 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
                   value={webUrl}
                   onChange={(e) => setWebUrl(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full bg-foreground/[0.03] border border-border rounded-xl px-4 py-3 text-foreground font-mono text-sm focus:outline-none focus:border-neon-green/50 transition-all"
+                  className="w-full bg-foreground/[0.03] border border-border rounded-lg px-4 py-3 text-foreground text-sm focus:outline-none focus:border-primary/50 transition-all"
                 />
               </motion.div>
             )}
           </AnimatePresence>
 
           {error && (
-            <div className="mt-4 p-3 bg-danger/10 border border-danger/20 rounded-lg text-danger text-xs flex items-center gap-2">
+            <div className="mt-4 p-3 bg-danger/10 border border-danger/20 rounded-lg text-danger text-sm flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {error}
             </div>
           )}
 
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex flex-wrap justify-center gap-4">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-foreground/40 font-bold">
-                <ShieldCheck className="w-3.3 h-3.3 text-neon-green" /> Safe
-              </div>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-foreground/40 font-bold">
-                <AlertTriangle className="w-3.3 h-3.3 text-warning" /> Risk
-              </div>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-foreground/40 font-bold">
-                <ShieldAlert className="w-3.3 h-3.3 text-danger" /> Threat
-              </div>
-            </div>
-
+          <div className="mt-6 flex justify-end">
             <button
               onClick={handleScan}
-              disabled={isScanning || (activeTab === "text" && !inputText) || (activeTab === "web" && !webUrl)}
-              className="w-full sm:w-auto bg-neon-green text-white dark:text-black font-bold px-8 py-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 shadow-lg hover:shadow-neon-green/20"
+              disabled={isScanning || !isLoggedIn || (activeTab === "text" && !inputText) || (activeTab === "web" && !webUrl)}
+              className="bg-primary text-white font-medium px-6 py-2.5 rounded-lg transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-50 shadow-sm focus-ring"
             >
               {isScanning ? (
                 <span className="flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" /> ANALYZING... {progress}%
+                  <Loader2 className="w-4 h-4 animate-spin" /> Scanning... {progress}%
                 </span>
               ) : (
                 <span className="flex items-center gap-2">
-                  <Search className="w-4 h-4" /> INITIATE SCAN
+                  <Search className="w-4 h-4" /> Scan
                 </span>
               )}
             </button>

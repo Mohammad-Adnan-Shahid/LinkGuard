@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
@@ -29,18 +28,18 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return this.props.fallback || (
-        <div className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center bg-card-bg rounded-2xl glow-border">
-          <AlertTriangle className="w-16 h-16 text-danger mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Something went wrong</h2>
+        <div className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center bg-card-bg rounded-2xl border border-border shadow-sm">
+          <AlertTriangle className="w-12 h-12 text-danger mb-4" />
+          <h2 className="text-xl font-semibold mb-2">Something went wrong</h2>
           <p className="text-foreground/60 mb-6 max-w-md">
-            The application encountered an unexpected error. Please try refreshing the terminal.
+            The application encountered an unexpected error. Please try refreshing.
           </p>
           <button
             onClick={() => this.setState({ hasError: false })}
-            className="flex items-center gap-2 bg-neon-green text-black px-6 py-3 rounded-xl font-bold transition-all hover:scale-105"
+            className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-lg font-medium transition-all hover:opacity-90"
           >
             <RefreshCw className="w-4 h-4" />
-            RETRY SESSION
+            Try Again
           </button>
         </div>
       );

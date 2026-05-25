@@ -41,3 +41,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# data storage (user data, scan history)
+data/
+.data/
+
+# legacy - remove if exists
+lib/caesar.ts

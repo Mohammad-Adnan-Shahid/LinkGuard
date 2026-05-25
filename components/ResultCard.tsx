@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, memo } from "react";
@@ -16,7 +15,7 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
 
   const getStatusIcon = () => {
     switch (result.status) {
-      case 'safe': return <CheckCircle2 className="w-5 h-5 text-neon-green" aria-hidden="true" />;
+      case 'safe': return <CheckCircle2 className="w-5 h-5 text-success" aria-hidden="true" />;
       case 'suspicious': return <AlertTriangle className="w-5 h-5 text-warning" aria-hidden="true" />;
       case 'dangerous': return <AlertCircle className="w-5 h-5 text-danger" aria-hidden="true" />;
     }
@@ -24,7 +23,7 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
 
   const getBgColor = () => {
     switch (result.status) {
-      case 'safe': return 'bg-neon-green/5';
+      case 'safe': return 'bg-success/5';
       case 'suspicious': return 'bg-warning/5';
       case 'dangerous': return 'bg-danger/5';
     }
@@ -32,8 +31,8 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
 
   const getBadgeColor = () => {
     switch (result.status) {
-      case 'safe': return 'bg-neon-green text-white dark:text-black';
-      case 'suspicious': return 'bg-warning text-black';
+      case 'safe': return 'bg-success text-white';
+      case 'suspicious': return 'bg-warning text-white';
       case 'dangerous': return 'bg-danger text-white';
     }
   };
@@ -45,24 +44,23 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.05, 0.5) }}
-      className="rounded-xl border border-border bg-card-bg overflow-hidden transition-all hover:bg-foreground/[0.01] shadow-sm group"
+      className="rounded-xl border border-border bg-card-bg overflow-hidden transition-all hover:bg-foreground/[0.01] shadow-sm"
     >
       <div className="p-4 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center flex-wrap gap-2 mb-2">
             {getStatusIcon()}
-            <span className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-widest ${getBadgeColor()}`}>
+            <span className={`text-xs px-2 py-0.5 rounded font-medium ${getBadgeColor()}`}>
               {result.status}
             </span>
-            <span className="text-foreground/20 font-mono text-[10px] hidden sm:inline">SCORE: {result.riskScore}</span>
-            <div className="flex items-center gap-1 text-[9px] text-foreground/30 font-mono ml-auto sm:ml-0">
+            <div className="flex items-center gap-1 text-xs text-foreground/30 ml-auto sm:ml-0">
               <Clock className="w-3 h-3" />
               {formattedDate}
             </div>
           </div>
           
           <div className="flex items-start gap-2">
-            <p className={`font-mono text-sm text-foreground/80 break-all ${isExpanded ? '' : 'line-clamp-1'}`}>
+            <p className={`text-sm text-foreground/80 break-all ${isExpanded ? '' : 'line-clamp-1'}`}>
               {result.url}
             </p>
             <button 
@@ -78,8 +76,8 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
 
         <div className="w-full md:w-32 lg:w-48 shrink-0">
           <div className="flex items-center justify-between mb-1 sm:hidden">
-            <span className="text-[10px] text-foreground/30 font-mono">RISK SCORE</span>
-            <span className="text-[10px] text-foreground/60 font-mono font-bold">{result.riskScore}%</span>
+            <span className="text-xs text-foreground/30">Risk Score</span>
+            <span className="text-xs text-foreground/60 font-medium">{result.riskScore}%</span>
           </div>
           <div className="h-1.5 w-full bg-foreground/[0.05] rounded-full overflow-hidden">
             <motion.div 
@@ -89,7 +87,7 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
               className={`h-full ${
                 result.riskScore > 60 ? 'bg-danger' : 
                 result.riskScore > 25 ? 'bg-warning' : 
-                'bg-neon-green'
+                'bg-success'
               }`}
             />
           </div>
@@ -99,8 +97,8 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
           href={result.url} 
           target="_blank" 
           rel="noopener noreferrer"
-          className="p-2.5 rounded-xl bg-foreground/[0.03] hover:bg-foreground/[0.08] transition-all text-foreground/40 hover:text-neon-green focus-ring group-hover:scale-105"
-          aria-label={`Open ${result.url} in new tab (External link)`}
+          className="p-2.5 rounded-xl bg-foreground/[0.03] hover:bg-foreground/[0.08] transition-all text-foreground/40 hover:text-primary focus-ring"
+          aria-label={`Open ${result.url} in new tab`}
         >
           <ExternalLink className="w-4 h-4" aria-hidden="true" />
         </a>
@@ -115,10 +113,7 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
             className="px-6 pb-5 overflow-hidden"
           >
             <div className={`p-4 rounded-xl ${getBgColor()} border border-border/50`}>
-              <div className="flex items-center gap-2 mb-3 opacity-50">
-                <span className="h-px w-4 bg-foreground" />
-                <span className="font-bold text-foreground uppercase text-[9px] tracking-widest">Risk Factors Detected</span>
-              </div>
+              <p className="text-sm font-medium text-foreground/60 mb-3">Risk Factors</p>
               <ul className="space-y-2">
                 {result.reasons.map((reason, i) => (
                   <li key={i} className="text-sm text-foreground/70 flex items-start gap-2">
@@ -128,8 +123,8 @@ const ResultCard = memo(function ResultCard({ result, index }: ResultCardProps) 
                 ))}
               </ul>
               <div className="mt-4 pt-3 border-t border-foreground/5 flex justify-between items-center">
-                <span className="text-[9px] text-foreground/30 font-mono uppercase tracking-widest">Domain</span>
-                <span className="text-[10px] text-foreground/60 font-mono">{result.domain}</span>
+                <span className="text-xs text-foreground/30">Domain</span>
+                <span className="text-xs text-foreground/60">{result.domain}</span>
               </div>
             </div>
           </motion.div>

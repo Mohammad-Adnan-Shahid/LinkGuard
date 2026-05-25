@@ -46,7 +46,7 @@ export default function ThemeToggle() {
         transition={{ duration: 0.3 }}
         className="flex items-center justify-center"
       >
-        <Moon className="w-5 h-5 text-electric-blue" />
+        <Moon className="w-5 h-5 text-primary" />
       </motion.div>
     </motion.button>
   );

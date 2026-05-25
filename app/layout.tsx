@@ -1,15 +1,21 @@
 
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Inter } from "next/font/google";
+import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
+import ParticleBackground from "@/components/ParticleBackground";
 import Script from "next/script";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const jetbrainsMono = JetBrains_Mono({ 
+const spaceGrotesk = Space_Grotesk({ 
   subsets: ["latin"], 
-  variable: "--font-mono" 
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700"]
+});
+const ibmPlexMono = IBM_Plex_Mono({ 
+  subsets: ["latin"], 
+  variable: "--font-mono",
+  weight: ["400", "500", "600", "700"]
 });
 
 export const viewport: Viewport = {
@@ -96,7 +102,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans cyber-grid scanlines min-h-screen transition-colors duration-300`}>
+      <body suppressHydrationWarning className={`${spaceGrotesk.variable} ${ibmPlexMono.variable} font-sans min-h-screen antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

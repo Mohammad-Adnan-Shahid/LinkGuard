@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useCallback } from "react";
@@ -8,21 +7,26 @@ import ResultsList from "@/components/ResultsList";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { LinkResult } from "@/lib/types";
 import { motion, AnimatePresence } from "framer-motion";
+import { AlertTriangle, Info } from "lucide-react";
 
 export default function LinkScanner() {
   const [results, setResults] = useState<LinkResult[]>([]);
   const [hasScanned, setHasScanned] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [totalFound, setTotalFound] = useState(0);
 
   const handleScanStart = useCallback(() => {
     setResults([]);
     setHasScanned(false);
+    setScanError(null);
+    setTotalFound(0);
   }, []);
 
-  const handleScanComplete = useCallback((newResults: LinkResult[]) => {
+  const handleScanComplete = useCallback((newResults: LinkResult[], found?: number) => {
     setResults(newResults);
     setHasScanned(true);
-    
-    // Scroll to results
+    setTotalFound(found ?? newResults.length);
+
     if (newResults.length > 0) {
       setTimeout(() => {
         const resultsElement = document.getElementById('scan-results');
@@ -54,7 +58,27 @@ export default function LinkScanner() {
               className="text-center py-20 text-foreground/40 font-mono flex flex-col items-center gap-4"
             >
               <div className="w-12 h-px bg-foreground/10" />
-              <p className="tracking-[0.3em] text-xs uppercase">No suspicious links detected in the source.</p>
+              {totalFound === 0 ? (
+                <>
+                  <Info className="w-8 h-8 text-foreground/20" />
+                  <p className="text-xs uppercase tracking-[0.3em]">
+                    No URLs found in the provided source.
+                  </p>
+                  <p className="text-[10px] text-foreground/20">
+                    Try scanning a webpage or pasting text that contains links.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="w-8 h-8 text-foreground/20" />
+                  <p className="text-xs uppercase tracking-[0.3em]">
+                    No suspicious links detected.
+                  </p>
+                  <p className="text-[10px] text-foreground/20">
+                    {totalFound} URL{totalFound !== 1 ? "s" : ""} found, all appear safe.
+                  </p>
+                </>
+              )}
               <div className="w-12 h-px bg-foreground/10" />
             </motion.div>
           )}
