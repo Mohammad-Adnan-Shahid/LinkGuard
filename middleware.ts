@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { decodeSession, SESSION_COOKIE } from "@/lib/auth";
 
-const PROTECTED_PATHS = ["/"];
+const PROTECTED_PATHS: string[] = [];
 
 const PUBLIC_PATHS = ["/login", "/register"];
 

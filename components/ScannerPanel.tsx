@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useDropzone } from "react-dropzone";
 import { FileText, Link as LinkIcon, Globe, Upload, Search, Loader2, AlertTriangle, LogIn } from "lucide-react";
@@ -16,6 +18,7 @@ type TabType = "text" | "doc" | "web";
 
 export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPanelProps) {
   const { user, isLoading } = useAuth();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>("text");
   const [inputText, setInputText] = useState("");
   const [webUrl, setWebUrl] = useState("");
@@ -51,7 +54,10 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
   };
 
   const handleScan = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
     setError(null);
     onScanStart();
     setIsScanning(true);
@@ -86,7 +92,11 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
   }, [activeTab, inputText, webUrl, onScanStart, onScanComplete, user]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0 || !user) return;
+    if (acceptedFiles.length === 0) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
     
     setError(null);
     onScanStart();
@@ -176,12 +186,18 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
             <div className="mb-6 p-4 bg-warning/10 border border-warning/20 rounded-lg">
               <div className="flex items-start gap-3">
                 <LogIn className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-                <div className="text-sm text-warning/90">
-                  <p className="font-medium">Please login to scan links</p>
+                <div className="text-sm text-warning/90 flex-1">
+                  <p className="font-medium">Login required to scan</p>
                   <p className="text-warning/70 mt-1 text-xs">
-                    You need to be logged in to use the scanner.
+                    You need an account to use the scanner.
                   </p>
                 </div>
+                <Link
+                  href="/login"
+                  className="shrink-0 bg-primary text-white text-xs font-medium px-4 py-2 rounded-lg hover:opacity-90 transition-opacity"
+                >
+                  Login
+                </Link>
               </div>
             </div>
           )}
