@@ -26,5 +26,19 @@
     "password": "$2b$12$7RoRPZUfa5NTfVQQ7zC0WOcY8BMQJxrWKXG4pyQ4kPEKUVCl7Uviy",
     "createdAt": "2026-05-24T19:15:59.063Z",
     "lastLogin": "2026-05-25T06:11:17.536Z"
+  },
+  {
+    "id": "b65fc5c0-5294-45f3-b191-e2ec22695535",
+    "username": "zeeshan",
+    "password": "$2b$12$dcLXmyynMYS6mlMohkTNMekBcdsudC1nlVFw8zvs/wsbjHLVE209e",
+    "createdAt": "2026-05-25T17:38:09.815Z",
+    "lastLogin": "2026-05-25T17:47:02.401Z"
+  },
+  {
+    "id": "59cf7bc3-10f7-47aa-b43d-672127b782f9",
+    "username": "sasta.ghar.rai",
+    "password": "$2b$12$er3Od/zdIS5w2HRr9iT2K.IGRIrx8FD74s3uhrFzf3S8DgwkeBNrW",
+    "createdAt": "2026-06-01T09:31:33.871Z",
+    "lastLogin": "2026-06-01T09:31:43.617Z"
   }
 ]
