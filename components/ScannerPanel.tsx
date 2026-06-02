@@ -250,7 +250,7 @@ export default function ScannerPanel({ onScanComplete, onScanStart }: ScannerPan
           <div className="mt-6 flex justify-end">
             <button
               onClick={handleScan}
-              disabled={isScanning || !isLoggedIn || (activeTab === "text" && !inputText) || (activeTab === "web" && !webUrl)}
+              disabled={isScanning || !isLoggedIn || (activeTab === "text" && !inputText) || (activeTab === "web" && !webUrl) || activeTab === "doc"}
               className="bg-primary text-white font-medium px-6 py-2.5 rounded-lg transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-50 shadow-sm focus-ring"
             >
               {isScanning ? (
